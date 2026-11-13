@@ -9878,7 +9878,7 @@
           "ETF"
         ],
         "summary": "Spot ETF assets under management",
-        "description": "Spot ETF net assets for all funds of the asset combined, as CoinGlass reports them: carried forward by each day's net flow and not revalued with price, so not the funds' market value (`net_assets_basis`, `net_assets_note`). `change` and `net_flow` are the day's net flow. Available for BTC and ETH.",
+        "description": "Spot ETF net assets for all funds of the asset combined: carried forward by each day's net flow and not revalued with price, so not the funds' market value (`net_assets_basis`, `net_assets_note`). `change` and `net_flow` are the day's net flow. Available for BTC and ETH.",
         "operationId": "get_etf_aum_etf_aum_get",
         "parameters": [
           {
