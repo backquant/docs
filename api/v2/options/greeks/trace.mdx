@@ -51,9 +51,9 @@ supportive at that `(time, price)`; negative means the reverse.
 | `greek` | Unit | Formula per cell |
 | --- | --- | --- |
 | `gamma` | $ per 1% spot move | `Σ sign × γ × S² × qty × 0.01` |
-| `charm` | per year | `Σ sign × ∂Δ/∂τ × qty` |
-| `vanna` | per IV unit | `Σ sign × ∂Δ/∂σ × qty` |
-| `delta_change` | delta units | change in summed signed delta vs reference (spot now, τ now) |
+| `charm` | $ of delta per day | `Σ sign × dΔ/dt per day × qty × S` |
+| `vanna` | $ of delta per vol point | `Σ sign × ∂Δ/∂σ per vol point × qty × S` |
+| `delta_change` | $ delta | dealer $ delta at (price, time) minus at (spot now, τ now) |
 
 `field_units` is echoed on every response so renderers need not hardcode this.
 

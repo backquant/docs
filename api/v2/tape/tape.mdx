@@ -1,7 +1,7 @@
 ---
 title: "Tape - full filterable history"
 openapi: "GET /tape"
-description: "Multi-venue options tape - paginated trade history. Returns options trades from Deribit + Bybit + OKX + Binance (BTC + ETH today)."
+description: "Multi-venue options tape - paginated trade history. Returns options trades from every venue we collect (BTC + ETH today)."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
@@ -20,8 +20,8 @@ Cursors are emitted with a `Z` (UTC) suffix so they survive being copied straigh
 
 The `tags` parameter accepts a CSV of:
 
-- **`0dte`** - `expiry_date` equals today (UTC).
-- **`whale`** - trades with `premium_usd` ≥ $250 000 by default. Override with `premium_min_usd`; the larger of the two wins.
+- **`0dte`** - the trade was on its front live expiry: that expiry's 08:00 UTC settle falls within 24 hours after the print, whichever venue printed it.
+- **`whale`** - trades with `premium_usd` ≥ $250 000 by default. Override with `premium_min_usd`: any value above 0 replaces the $250 000 default.
 - **`atm`** - strike within ±2 % of the trade's `index_price`. Trades without an index price are excluded.
 
 ## Coverage

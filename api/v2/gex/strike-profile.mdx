@@ -16,9 +16,9 @@ Default **`positioning=flow`**. See [Positioning](/concepts/positioning).
 
 Optional `?exchanges=` CSV filters the multi-venue OI roll-up.
 Allowed IDs: `deribit`, `bybit`, `okx`, `binance`, `derive`, `thalex`,
-`delta_india`, `delta`.
+`delta_india`, `delta`, `bullish`, `paradex`.
 
-Responses include `available_exchanges` with the full chain set so
+Responses include `by_venue` with every venue present (zero-filled) so
 clients can render stable filter chips even when a venue contributed
 zero OI on this cycle.
 

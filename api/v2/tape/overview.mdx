@@ -23,7 +23,7 @@ analytics.
   such as Derive HYPE live-only). Backfill of history before
   `2026-05-17` is available on request via our archive partner.
 - **Sub-second freshness** on the WebSocket for native WS venues. REST
-  `/recent` reflects the latest trade soon after it lands in Postgres.
+  `/recent` reflects the latest trade soon after it lands in the database.
 - **Filters** for venue, instrument, option type, strike range, premium
   minimum, and derived tags (`0dte`, `atm`, `whale`).
 - **Analytics helpers**: time-bucket imbalance, strike heat, whale
@@ -48,8 +48,8 @@ analytics.
 | **Deribit** | Native public WebSocket | < 200 ms | Full BTC + ETH chains |
 | **Bybit** | V5 `publicTrade.{coin}.option` | < 200 ms | Full BTC + ETH option chains |
 | **OKX** | V5 `option-trades` (`BTC-USD` / `ETH-USD`) | < 200 ms | Listed BTC + ETH instruments |
-| **Binance** | REST poll of hot contracts (~30 s) | ~ 30 s | Top-volume strikes (~95% of Binance options premium) |
-| **Derive** | WS `trades.{coin}` | < 200 ms when enabled | BTC/ETH/SOL/HYPE; **flag-gated**; HYPE live-only |
+| **Binance** | WS `{coin}usdt@optionTrade` (REST refill after a reconnect) | Sub-second | Every BTC + ETH option trade |
+| **Derive** | WS `trades.{coin}` | < 200 ms when enabled | BTC/ETH/SOL/HYPE; on by default; HYPE live-only |
 | **Thalex** | Book channel trades | < 200 ms | BTC + ETH; always-on |
 | **Delta India** | `all_trades` WS | < 200 ms | BTC + ETH minis; always-on |
 | **Delta Global** | `all_trades` WS | < 200 ms | BTC + ETH; thinner book |
@@ -81,9 +81,9 @@ Cross-venue comparisons should use `amount` and `premium_usd`. See
 |---|---|---|---|
 | **Tape** (this section) | Yes, multi-venue | Yes, cursor-paginated | N/A (raw trades) |
 | **Flow by strike** | Yes (~90s cache) | Cumulative on open contracts | Aggressor map for flow rebuilds |
-| **Live GEX / TRACE / greek profiles** | Yes, ~30s refresh | Rolling Redis window | **flow** default; `?positioning=std` opt-in |
+| **Live GEX / TRACE / greek profiles** | Yes, ~30s refresh | Rolling cache window | **flow** default; `?positioning=std` opt-in |
 | **GEX history / stress-history** | N/A | Stored series | **std** only |
-| **WS `gex.levels.*`** | Yes (~30s) | No | **std** snapshot |
+| **WS `gex.levels.*`** | Yes (~30s) | No | **flow** (labelled **std** fallback when the aggressor tape is unavailable) |
 
 See [Positioning](/concepts/positioning).
 
@@ -92,7 +92,7 @@ See [Positioning](/concepts/positioning).
 <CodeGroup>
 
 ```bash curl - recent trades
-curl https://api.backquant.com/v2/tape/recent?symbol=BTCUSDT&limit=5 \
+curl "https://api.backquant.com/v2/tape/recent?symbol=BTCUSDT&limit=5" \
   -H "X-API-Key: $BQ_API_KEY"
 ```
 

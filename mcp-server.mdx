@@ -1,7 +1,7 @@
 ---
 title: "MCP server"
 icon: "plug"
-description: "Use BackQuant's crypto options, GEX and flow data directly inside Claude, Cursor or any MCP client. OAuth sign-in or an API key, 23 tools, no code required."
+description: "Use BackQuant's crypto options, GEX and flow data directly inside any MCP client. OAuth sign-in or an API key, 23 tools, no code required."
 ---
 
 BackQuant ships a remote **Model Context Protocol** server, so the same data
@@ -191,7 +191,7 @@ tokens.
 
 | Tool | Answers |
 |---|---|
-| `get_oi` | Open interest by expiry or over time |
+| `get_oi` | Open interest by expiry, and which venue holds it. For open interest over time use `get_history` |
 | `get_expiry_summary` | Every listed expiry with DTE, ATM IV and open interest |
 | `get_opex` | Upcoming expiries and how much OI rolls off at each |
 | `get_history` | How a positioning metric has changed over time |
@@ -310,16 +310,17 @@ For anyone implementing a client rather than using one:
 | Authorization | OAuth 2.1, PKCE required (`S256`), or an API key as a bearer token |
 | Grants | `authorization_code`, `refresh_token` |
 | Discovery | `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource` |
-| Client registration | Dynamic, RFC 7591, at `/oauth/register` |
+| Client registration | Dynamic, RFC 7591, at `/oauth/register`, or a Client ID Metadata Document (an HTTPS `client_id`) |
 | Issuer | `https://api.backquant.com` |
 
 Private-use redirect schemes (RFC 8252) are accepted, so desktop clients that
 use a custom scheme rather than a loopback URL connect without special-casing.
 
 <Note>
-Tokens are scoped to the BackQuant account that approved them. Revoking the
-connection in your AI client, or the subscription lapsing, stops access at the
-next call.
+Tokens are scoped to the BackQuant account that approved them. A subscription
+lapsing stops access within a minute. Revoking the connection stops it within
+ten minutes: an access token lives that long and a revoked connection cannot
+renew it.
 </Note>
 
 ## See also

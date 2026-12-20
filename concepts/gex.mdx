@@ -13,7 +13,7 @@ description: "Gamma exposure, dealer positioning, walls and support levels - exp
 </div>
 
 **Gamma exposure (GEX)** measures how much underlying delta dealers are
-forced to hedge for every $1 the underlying price moves. It's the single
+forced to hedge for every 1% the underlying price moves. It's the single
 most useful concept for understanding why crypto sometimes pins to a
 strike, sometimes accelerates through it, and where the next reversal is
 likely to happen.
@@ -32,7 +32,8 @@ sell on dips and buy on rallies (amplifying).
 ## What we compute for you
 
 For every active option contract across the multi-venue chain (Deribit, Bybit,
-OKX, Binance, plus Derive / Thalex / Delta when live - see
+OKX, Binance, Thalex, Delta India, Delta Global, Bullish, Paradex, plus Derive
+when enabled - see
 [Venue coverage](/concepts/venues)),
 we compute the dollar gamma exposure (USD impact per 1% spot move) and
 aggregate it per strike, per expiry, and per venue. You get the
@@ -55,12 +56,12 @@ trader-actionable levels distilled from the full strike profile:
 
 | Field | What it means | How traders use it |
 | --- | --- | --- |
-| **HVL** (Hedging Volume Level) | The strike where cumulative net gamma crosses zero closest to spot | The "gamma flip" - above HVL dealers stabilize, below HVL they amplify. Treat as a regime line. |
+| **HVL** (Hedging Volume Level) | The price where cumulative net gamma crosses zero nearest spot (interpolated between strikes, within 25% of spot) | The "gamma flip" - above HVL dealers stabilize, below HVL they amplify. Treat as a regime line. |
 | **call_resistance** | The strike with the largest *positive* gamma above spot | The wall dealers will defend by selling into rallies. Common reversal zone. |
-| **call_wall_2 / call_wall_3** | Second / third strongest call walls above spot | Where price *might* pin if it breaks call_resistance. |
+| **call_wall_2 / call_wall_3** | Second / third strongest call walls above spot (`positioning=std` only; `null` under the default `flow`) | Where price *might* pin if it breaks call_resistance. |
 | **put_support** | The strike with the largest positive gamma below spot | Dealers buy on dips into this level. Common bounce zone. |
-| **put_wall_2 / put_wall_3** | Second / third strongest put supports below spot | Successive support levels if put_support breaks. |
-| **odte_hvl / odte_call_resistance / odte_put_support** | Same three levels but computed from 0DTE-only options | Intraday-magnet levels; matters most in the last few hours of the trading day. |
+| **put_wall_2 / put_wall_3** | Second / third strongest put supports below spot (`positioning=std` only; `null` under the default `flow`) | Successive support levels if put_support breaks. |
+| **odte.hvl / odte.call_resistance / odte.put_support** | Same three levels but computed from 0DTE-only options | Intraday-magnet levels; matters most in the last few hours before the 08:00 UTC settle. |
 
 ## How to read them in practice
 
@@ -76,8 +77,8 @@ Dealers will start buying.
 balance flips. Watch for vol expansion right at the cross.
 
 **0DTE levels different from all-expiry levels** - common in the last
-hour before close. The 0DTE levels usually win for the close itself;
-the all-expiry levels matter more for the next session.
+hour before the 08:00 UTC settle. The 0DTE levels usually win into the
+settle itself; the all-expiry levels matter more after it.
 
 ## What our `/v2/gex/levels` endpoint returns
 
@@ -88,11 +89,11 @@ Out of the box, you get all-expiry walls + 0DTE walls:
   "all_expiry": {
     "hvl": 67000,
     "call_resistance": 70000,
-    "call_wall_2": 72500,
-    "call_wall_3": 75000,
+    "call_wall_2": null,
+    "call_wall_3": null,
     "put_support": 64000,
-    "put_wall_2": 60000,
-    "put_wall_3": 58000
+    "put_wall_2": null,
+    "put_wall_3": null
   },
   "odte": {
     "hvl": 67500,
@@ -106,7 +107,7 @@ Add `?include=ranked,max_pain,expected_move,zones` to also get:
 
 - `ranked` - top 10 strikes by absolute GEX (where the action concentrates)
 - `max_pain` - see the [max pain page](/concepts/max-pain)
-- `expected_move` - 1σ / 2σ implied range from ATM straddle
+- `expected_move` - 1σ / 2σ implied range from ATM implied vol, to the nearest expiry 7 to 30 days out, plus a one-day band
 - `gamma_flip_zones` - multiple-zero-crossing detail when the chain has more than one regime line
 
 ## Filtering by venue
@@ -122,7 +123,8 @@ Far-OTM strikes can have huge GEX from a small cluster of contracts and
 distort the picture. Use `?moneyness_min=0.9&moneyness_max=1.1` to
 clamp the analysis to ATM ±10%, or `?spot_window_pct=5` for a symmetric
 ±5% window. Both work on
-[`/v2/gex/strike-profile`](/api/v2/gex/strike-profile) and
+[`/v2/gex/strike-profile`](/api/v2/gex/strike-profile); the moneyness
+bounds also work on
 [`/v2/gex/strike-expiry-heatmap`](/api/v2/gex/strike-expiry-heatmap).
 
 ## Related concepts

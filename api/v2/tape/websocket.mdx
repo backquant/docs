@@ -143,7 +143,7 @@ details see [Venue coverage → Delta units](/concepts/venues#delta-exchange-uni
 2. **Receive `welcome`** → sanity-check `subscription_tier` and `available_channels`.
 3. **Send `subscribe`** → server replies with `subscribed` ack + immediately starts streaming matching trades.
 4. **Stream** - trades arrive on their channel; `status.heartbeat` arrives every 15 s if subscribed.
-5. **Heartbeat liveness** - the server expects at least one client frame (subscribe / unsubscribe / ping) within 60 s. Otherwise it closes with code `1001`.
+5. **Keep-alive** - the server sends a WebSocket protocol ping every 20 s and closes a connection that does not answer within 20 s; standard client libraries answer automatically, so a connected client needs to send nothing. The JSON `{"action": "ping"}` is optional: once a client has sent it, any 60 s without a frame from that client closes it with code `1001` ("Idle"), so a client that uses it should send it at least every 30 s. Any text message you send counts (the automatic replies to protocol pings do not).
 6. **Slow consumer** - each client has a 1000-message send buffer. If full for > 5 s the server sends a `slow_consumer` event then closes with code `1013`. Reduce your subscription set or process frames faster.
 7. **Disconnect** → connection counter decrements; reconnect any time.
 
@@ -174,7 +174,7 @@ Each contract:
 | `expiry`, `strike`, `type`, `dte` | Contract terms; `dte` in days |
 | `oi` | Open interest summed across venues, in coins |
 | `iv` | Open-interest-weighted implied vol across venues, percent |
-| `mark`, `bid`, `ask` | Deribit's mark and top of book, in `price_unit` (coin for BTC/ETH, USD for SOL/HYPE) |
+| `mark`, `bid`, `ask` | One venue's mark and top of book (Deribit's wherever Deribit lists the contract, otherwise the first venue that lists it), in `price_unit` (coin for BTC/ETH, USD for SOL/HYPE) |
 | `best_bid`, `best_bid_venue`, `best_ask`, `best_ask_venue`, `quoting_venues` | The consolidated best bid and ask across venues, with the venue on each side; null outside the liquid band (about 15% from spot, 2+ days out, 2+ quoting venues) |
 | `delta`, `gamma`, `theta`, `vega`, `vanna`, `charm` | Per contract, same units as [`/v2/options/chain`](/api/v2/options/chain) |
 | `volume_24h`, `trade_count_24h` | From our cross-venue aggressor tape |
@@ -203,7 +203,7 @@ quota - see [Rate limits](/concepts/rate-limits).
 
 ## Reconnect template
 
-The server has no replay - `$` cursor is used on the underlying Redis stream, so a reconnect resumes with whatever's live, not whatever you missed. For zero-gap consumers, also poll [`/v2/tape?after=<last_ts>`](/api/v2/tape/tape) on reconnect to fetch trades that arrived during the gap.
+The server has no replay - it reads the underlying trade stream from its live end, so a reconnect resumes with whatever's live, not whatever you missed. For zero-gap consumers, also poll [`/v2/tape?after=<last_ts>`](/api/v2/tape/tape) on reconnect to fetch trades that arrived during the gap.
 
 ```python
 import asyncio, json, os, random, websockets
@@ -234,8 +234,6 @@ def handle(trade):
 
 asyncio.run(run())
 ```
-
-Full working client: [`scripts/v2_ws_demo/ws_tape_demo.py`](https://github.com/backquant/backquant-terminal/blob/main/scripts/v2_ws_demo/ws_tape_demo.py).
 
 ## See also
 

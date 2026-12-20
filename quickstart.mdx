@@ -60,11 +60,11 @@ integration" in five steps.
         "all_expiry": {
           "hvl": 67000,
           "call_resistance": 70000,
-          "call_wall_2": 72500,
-          "call_wall_3": 75000,
+          "call_wall_2": null,
+          "call_wall_3": null,
           "put_support": 64000,
-          "put_wall_2": 60000,
-          "put_wall_3": 58000
+          "put_wall_2": null,
+          "put_wall_3": null
         },
         "odte": {
           "hvl": 67500,
@@ -73,14 +73,15 @@ integration" in five steps.
         }
       },
       "meta": {
-        "version": "2.7",
+        "version": "2.14",
         "timestamp": "2026-04-30T12:00:00.123Z",
-        "request_id": "req_a1b2c3...",
+        "request_id": "3f2b8c1e-...",
         "symbol": "BTCUSDT",
         "spot_price": 67213.5,
         "computed_at": "2026-04-30T11:59:48.000Z",
         "freshness_seconds": 12.0,
-        "source": ["deribit", "bybit", "okx", "binance"]
+        "source": ["deribit", "bybit", "okx", "binance", "derive", "thalex",
+                   "delta_india", "delta", "bullish", "paradex"]
       }
     }
     ```
@@ -92,6 +93,10 @@ integration" in five steps.
     The `meta` block tells you how stale the data is (`freshness_seconds`),
     which venues it came from (`source`), and the spot price at the time
     of computation (`spot_price`). Use `request_id` when reporting issues.
+
+    The secondary walls (`call_wall_2/3`, `put_wall_2/3`) are populated
+    under `positioning=std` only. The default `flow` derives one wall per
+    side, so they are `null`.
   </Step>
 
   <Step title="Add a filter or include">
@@ -107,13 +112,13 @@ integration" in five steps.
     ```
 
     Now the response includes the top-10 ranked strikes by |GEX|, the
-    0DTE max-pain strike, the 1σ/2σ expected move from ATM straddles,
+    0DTE max-pain strike, the 1σ/2σ expected move from ATM implied vol,
     and the gamma flip zones - in one call.
 
     Common filters you'll use across the API:
 
     - `?symbol=BTCUSDT|ETHUSDT|SOLUSDT|HYPEUSDT` - supported symbols
-    - `?exchanges=deribit,bybit,okx,binance,derive,thalex,delta_india,delta` - venue filter (omit for all)
+    - `?exchanges=deribit,bybit,okx,binance,derive,thalex,delta_india,delta,bullish,paradex` - venue filter (omit for all)
     - `?expiry=all|0dte|<token>` - single expiry slice
     - `?dte_min` / `?dte_max` / `?weekly_only=true` - DTE-axis filter
     - `?moneyness_min` / `?moneyness_max` - strike/spot ratio bounds
@@ -162,6 +167,6 @@ integration" in five steps.
     Daily/weekly/monthly/quarterly classification, anchor expirations.
   </Card>
   <Card title="API reference" icon="book-open" href="/api/v2/gex/levels">
-    All 62 endpoints, with interactive try-it-out.
+    All 70 endpoints, with interactive try-it-out.
   </Card>
 </CardGroup>

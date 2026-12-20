@@ -1,7 +1,7 @@
 ---
 title: "Tape imbalance"
 openapi: "GET /tape/imbalance"
-description: "Time-bucketed aggressor imbalance (premium or HIRO-style delta). Server-side rollup of the options tape into time buckets."
+description: "Time-bucketed aggressor imbalance (premium or customer delta). Server-side rollup of the options tape into time buckets."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
@@ -11,8 +11,8 @@ bucket so long windows stay small.
 
 | `weight` | Meaning |
 | --- | --- |
-| `flow` (default) | Multi-venue aggressive premium by call/put × buy/sell, plus passive |
-| `delta` | Customer BS delta notional (HIRO-style). Deribit-quality prints for IV/units |
+| `flow` (default; `prem` is the same) | Multi-venue aggressive premium by call/put × buy/sell, plus passive and `unmarked` (prints with no mark price) |
+| `delta` | Customer BS delta notional. Deribit-quality prints for IV/units |
 
 Each point includes `net` and `cumulative_net` so you can plot a
 running line without another pass.

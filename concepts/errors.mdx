@@ -30,9 +30,9 @@ error envelope with a machine-readable `code` field, a human-readable
     }
   },
   "meta": {
-    "version": "2.7",
+    "version": "2.14",
     "timestamp": "2026-04-30T12:00:00Z",
-    "request_id": "req_a1b2c3..."
+    "request_id": "3f2b8c1e-..."
   }
 }
 ```
@@ -46,7 +46,7 @@ error envelope with a machine-readable `code` field, a human-readable
 | `NOT_FOUND` | 404 | Symbol, expiry, or other resource not present in cache or DB. |
 | `VALIDATION_ERROR` | 400 / 422 | Bad query parameter - out of range, wrong type, or unknown enum value. |
 | `RATE_LIMIT_EXCEEDED` | 429 | Per-minute burst **or** monthly quota exceeded. Retry after `Retry-After` / wait for the window. |
-| `UPSTREAM_ERROR` | 502 / 503 / 504 | Cache (Redis) or database (Postgres) temporarily unreachable. Retry with backoff. |
+| `UPSTREAM_ERROR` | 502 / 503 / 504 | Cache or database temporarily unreachable. Retry with backoff. |
 | `INTERNAL_ERROR` | 500 | Unexpected server-side failure. Include `meta.request_id` when reporting. |
 
 The full list is also available programmatically at
@@ -96,7 +96,7 @@ def get_gex_levels(api_key, symbol="BTCUSDT", max_retries=3):
             # 404 = no cache for this symbol/expiry. Don't retry - handle as no-data.
             return None
         if code == "UPSTREAM_ERROR":
-            # Redis/DB blip - exponential backoff
+            # cache / database blip - exponential backoff
             sleep = 2 ** attempt
             print(f"Upstream error; sleeping {sleep}s")
             time.sleep(sleep)
@@ -188,7 +188,7 @@ unsupported `?greek=` value, out-of-range numeric param.
 **`RATE_LIMIT_EXCEEDED`** - Covers two different situations, and they
 need different handling. Tell them apart with `X-Quota-Remaining`:
 
-- **Per-minute burst** (`X-Quota-Remaining` above `0`). `Retry-After` is
+- **Per-minute burst** (`X-Quota-Remaining` absent or above `0`). `Retry-After` is
   the seconds left in the current minute window. Sleep it off and retry.
 - **Monthly quota exhausted** (`X-Quota-Remaining` is `0`). `Retry-After`
   is the seconds until the quota resets at 00:00 UTC on the 1st, which can
@@ -206,7 +206,7 @@ usually clears it within ~30s. If it persists past a minute, check
 [`/v2/health`](/api/v2/health).
 
 **`INTERNAL_ERROR`** - Always include `meta.request_id` when reporting
-to dev@backquant.com. We trace by it.
+to admin@backquant.com. We trace by it.
 
 ## Always-present headers
 

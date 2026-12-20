@@ -8,7 +8,7 @@ import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
 `GET /v2/tape/flow-by-strike`
 
-Real taker flow on **still-open** contracts (`expiry_date >= today UTC`),
+Real taker flow on **still-open** contracts (not yet past their settle: 08:00 UTC, 12:00 UTC on `delta` / `delta_india`),
 aggregated by strike into four quadrants: call buy, call sell, put buy,
 put sell. This is **cumulative inventory of aggressor prints behind live
 OI**, not a rolling lookback window.
@@ -34,7 +34,7 @@ do not yet have a multi-venue aggressor tape of this shape.
 
 | Param | Type | Default | Description |
 |---|---|---|---|
-| `symbol` | string | required | `BTCUSDT` or `ETHUSDT` |
+| `symbol` | string | `BTCUSDT` | `BTCUSDT` or `ETHUSDT` |
 | `expiry` | `YYYY-MM-DD` | all open | Restrict to one live expiry |
 | `expiries` | CSV of `YYYY-MM-DD` | - | Combine several live expiries; **takes precedence** over `expiry` |
 | `venues` | CSV | all | Filter: `deribit`, `bybit`, `okx`, `binance`, `derive`, `thalex`, `delta_india`, `delta` |
@@ -130,8 +130,8 @@ rows. Measured at 880ms against the aggregated query's 961ms.
     "expiries": null,
     "available_expiries": ["2026-08-18", "2026-08-19", "2026-08-21"],
     "available_venues": [
-      "binance", "bybit", "delta", "delta_india",
-      "deribit", "derive", "okx", "thalex"
+      "binance", "bullish", "bybit", "delta", "delta_india",
+      "deribit", "derive", "okx", "paradex", "thalex"
     ],
     "spot_price": 63426.5,
     "strikes": [
@@ -173,7 +173,8 @@ tape). See [Positioning](/concepts/positioning).
 ## Important properties
 
 - **Cumulative on open contracts** - not “last N hours.” Expired prints
-  drop when `expiry_date` rolls past UTC today.
+  drop at their expiry's own settle (08:00 UTC, 12:00 UTC on Delta India and
+  Delta Global).
 - **Native taker side** - every venue stamps `direction` at ingest
   (Deribit, Bybit, OKX, Binance, Derive, Thalex, Delta India, Delta Global).
   This is not quote-rule inference.

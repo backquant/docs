@@ -1,12 +1,15 @@
 ---
 title: "ETF AUM"
 openapi: "GET /etf/aum"
-description: "Assets under management per spot crypto ETF."
+description: "Net assets of the spot crypto ETFs, all funds of the asset combined."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
-Assets under management per fund. Available for BTC and ETH.
+Net assets of all the asset's spot ETFs combined. They are carried forward by
+each day's net flow and not revalued with the coin price, so they are not the
+funds' market value (`net_assets_basis`, `net_assets_note`); `change` and
+`net_flow` are the day's net flow in USD. Available for BTC and ETH.
 
 As with [flows](/api/v2/etf/flows), check `meta.extra.days_since_latest` before
 treating the last point as current.

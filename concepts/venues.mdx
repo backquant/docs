@@ -25,7 +25,7 @@ into one canonical surface. Filterable venue IDs on public v2 are:
 | **`bybit`** | ✅ live WS | ✅ multi-venue OI | V5 `publicTrade.{coin}.option` + chain REST | BTC/ETH |
 | **`okx`** | ✅ live WS | ✅ multi-venue OI | V5 `option-trades` (`BTC-USD` / `ETH-USD`) | Size coin-normalized at ingest |
 | **`binance`** | ✅ REST poll | ✅ multi-venue OI | `eapi` trades on a hot list (~30s) | No live options WS from our infra; top-volume strikes (~95% of venue premium) |
-| **`derive`** | ✅ live WS | ✅ when enabled | WS `trades.{coin}` + ticker cache | **Flag-gated on compute** (`DERIVE_*`); BTC/ETH/SOL/HYPE. **HYPE tape is live-only** (no Timescale history) |
+| **`derive`** | ✅ live WS | ✅ when enabled | WS `trades.{coin}` + ticker cache | **Flag-gated on compute** (`DERIVE_*`); BTC/ETH/SOL/HYPE. **HYPE tape is live-only** (no stored history) |
 | **`thalex`** | ✅ live WS | ✅ always-on | Book channel `book.{INSTR}.none.10.100ms` `trades[]` | BTC/ETH; USD-settled premium |
 | **`delta_india`** | ✅ live WS | ✅ always-on | `api.india.delta.exchange` + `socket.india.delta.exchange` | BTC/ETH minis; see [units](#delta-exchange-units) |
 | **`delta`** | ✅ live WS | ✅ always-on | `api.delta.exchange` + `socket.delta.exchange` | Global Delta book (thinner than India) |
@@ -66,7 +66,7 @@ common way to misread this API, so the split is explicit:
 
 | Field | Scope | Why |
 |---|---|---|
-| `oi` | **All eight venues**, summed | Positioning is the whole market's, and OI is coin-native everywhere so it sums without conversion |
+| `oi` | **All ten venues**, summed | Positioning is the whole market's, and OI is coin-native everywhere so it sums without conversion |
 | `bid`, `ask`, `mark` | **Deribit only** | Deribit is the reference book. For consolidated best bid and offer with the venue named on each side, use [`/options/venue-book`](/api/v2/options/venue-book) |
 | `volume`, `notional_volume`, `trade_count` | **All eight venues on BTC and ETH.** Deribit only on SOL, Derive only on HYPE | Measured over a rolling 24h from our aggressor tape, which spans every venue for BTC and ETH but not for SOL or HYPE |
 
@@ -171,7 +171,7 @@ from repeated filtered calls:
 - Open interest is **coin-native** on every venue, so the cross-venue sum is
   meaningful without conversion. `notional_oi_usd` is `total_oi x spot` using
   the same spot the response reports.
-- **All eight venues are always present**, zero-filled, so your parsing never
+- **All ten venues are always present**, zero-filled, so your parsing never
   has to handle a missing key.
 - Delta India and Delta Global are **independent books** and are summed, never
   deduplicated.
@@ -263,9 +263,10 @@ Public expiry tokens (e.g. `18AUG26`) follow the **Deribit-session**
 calendar used across GEX, OPEX countdowns, and TRACE:
 
 - Countdowns and 0DTE / front-expiry selection use the **08:00 UTC** cliff.
-- After that session roll, remaining Delta inventory for that calendar
-  day is **rolled into the next session expiry** in the aggregated
-  chain so strike / GEX / OI surfaces stay on one expiry ladder.
+  From 08:00 the day's expiry is never the front or the 0DTE, whichever
+  venue still lists it, and lists of expiries no longer offer it.
+- Delta's contracts on the day's expiry still count in totals and `all`
+  until their own 12:00 UTC settle.
 - Filter and response tokens stay Deribit-style; you do not get a
   separate public “India 12:00” expiry id.
 

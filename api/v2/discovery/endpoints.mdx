@@ -1,7 +1,7 @@
 ---
 title: "Endpoint catalog"
 openapi: "GET /endpoints"
-description: "Live catalog of every v2 route. Introspects the running FastAPI sub-app and returns one entry per route with path, HTTP methods, tag, summary,..."
+description: "Live catalog of every v2 route. Introspects the running API and returns one entry per route with path, HTTP methods, tag, summary,..."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
@@ -12,7 +12,7 @@ the full parameter list - including the `enum` array for any parameter
 that's Literal-typed (so you can validate user input client-side
 against exactly the same values the server accepts).
 
-The catalog is derived from the running FastAPI app at request time, not
+The catalog is derived from the running API at request time, not
 hard-coded. New routes appear here automatically. Use it as a lighter
 alternative to `/v2/openapi.json` when you want a flat catalog rather
 than the full OpenAPI 3 schema.

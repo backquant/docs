@@ -39,9 +39,8 @@ this strike. See [What is GEX?](/concepts/gex).
 **Call wall** - Synonym for call resistance. `call_wall_2` and
 `call_wall_3` are the second and third strongest above spot.
 
-**Cardle (candle)** - OHLCV bar. The terminal renders 30m candles by
-default; the API ships them alongside GEX levels when
-`?include=candles` is set.
+**Candle** - OHLCV bar. `/v2/gex/levels?include=candles` ships the
+last 336 5-minute perp candles (about 28 hours) alongside the levels.
 
 **Charm** - `∂Delta/∂Time`. Drives end-of-day and pre-OPEX delta
 hedging flows. See [Greeks beyond delta](/concepts/greeks).
@@ -64,7 +63,7 @@ See [`/v2/gex/dealer-flow`](/api/v2/gex/dealer-flow). Distinct from
 customer **delta flow**.
 
 **Delta flow** - Customer signed Black-Scholes delta notional from the
-options tape (HIRO-style customer line). See
+Deribit prints of the options tape (the customer delta line). See
 [`/v2/gex/delta-flow`](/api/v2/gex/delta-flow).
 
 **DEX** - Dollar delta exposure. Net delta dealers carry per strike,
@@ -74,8 +73,9 @@ in USD terms. See [Greeks beyond delta](/concepts/greeks).
 
 ## E
 
-**Expected move** - The 1σ implied price range for the next 24 hours,
-derived from ATM straddle pricing. Returned by
+**Expected move** - The 1σ implied price range from ATM implied vol, to
+the nearest expiry 7 to 30 days out, plus a one-day band (`*_1d`).
+Returned by
 [`/v2/options/expected-move`](/api/v2/options/expected-move) or as part
 of `/v2/gex/levels?include=expected_move`.
 
@@ -97,8 +97,8 @@ alarms. See [Data freshness](/concepts/data-freshness).
 **Gamma** - Rate of change of delta with respect to spot. The greek
 that drives dealer hedging behaviour around walls.
 
-**Gamma flip** - The strike where cumulative net dealer gamma crosses
-zero, closest to spot. Above the flip, dealers stabilise; below, they
+**Gamma flip** - The price where cumulative net dealer gamma crosses
+zero nearest spot (interpolated between strikes, within 25% of spot). Above the flip, dealers stabilise; below, they
 amplify. Reported as `hvl` in the levels response.
 
 **GEX** - Gamma exposure. The flagship analytic. See
@@ -109,7 +109,7 @@ amplify. Reported as `hvl` in the levels response.
 **HVL** - Hedging Volume Level. Same as the gamma flip - the regime
 line for dealer behaviour.
 
-**HYPEUSDT** - Hyperliquid's HYPE token. One of the four supported
+**HYPEUSDT** - The HYPE token. One of the four supported
 symbols (`BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `HYPEUSDT`).
 
 ## I
@@ -143,9 +143,9 @@ the position behind the OI count. Surfaced on every OPEX expiration.
 
 ## O
 
-**0DTE** - Zero days to expiration. Options expiring today. Many
-endpoints have a 0DTE variant of their levels (`odte_hvl`,
-`odte_call_resistance`, etc.).
+**0DTE** - Zero days to expiration. The front expiry, when its 08:00 UTC
+settle is within a day. Many endpoints have a 0DTE variant of their
+levels (`odte.hvl`, `odte.call_resistance`, etc.).
 
 **OI** - Open interest. The number of contracts outstanding.
 

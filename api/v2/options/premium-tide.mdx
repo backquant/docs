@@ -1,11 +1,11 @@
 ---
 title: "Premium tide"
 openapi: "GET /options/premium-tide"
-description: "Net premium & volume tilt. Net premium and notional volume from Deribit-side trades, split into call and put flow."
+description: "Net premium & volume tilt. Premium (USD) and contract volume from Deribit-side trades, split into call and put flow."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
-Net premium and notional volume from Deribit-side trades, split into call and put flow. `?horizon=0dte|weekly` selects today's tape vs the rolling weekly aggregate.
+Premium (USD) and contract volume from Deribit-side trades in 1-minute buckets, split into call and put flow. `?horizon=0dte|weekly` selects the front expiry's session (since the last 08:00 UTC settle) vs options expiring within 7 days over the last 3 days.
 
 <EnterpriseCta />

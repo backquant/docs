@@ -7,13 +7,13 @@ description: "Dealer hedge flow time series (gamma + vanna + charm). Estimated d
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
 Estimated **dealer** hedging pressure across successive chain
-snapshots: gamma, charm (and vanna when available), total, and
+snapshots: gamma, charm (vanna is reserved and currently 0), total, and
 cumulative.
 
 ## Formula (summary)
 
-- `gamma_flow` = spot move (%) × prior net GEX
-- `charm_flow` = −elapsed hours × prior net charm
+- `gamma_flow` = −spot move (%) × prior net GEX (long-gamma dealers sell a rally and buy a drop)
+- `charm_flow` = −(elapsed hours / 24) × prior net charm ($ delta per day)
 - `total_flow` = sum of components
 - `cumulative_flow` = running sum of `total_flow`
 

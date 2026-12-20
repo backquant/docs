@@ -38,14 +38,15 @@ provenance and freshness of the data.
     }
   },
   "meta": {
-    "version": "2.7",
+    "version": "2.14",
     "timestamp": "2026-04-30T12:00:00.123Z",
-    "request_id": "req_a1b2c3d4...",
+    "request_id": "3f2b8c1e-...",
     "symbol": "BTCUSDT",
     "spot_price": 67213.5,
     "computed_at": "2026-04-30T11:59:48.000Z",
     "freshness_seconds": 12.0,
-    "source": ["deribit", "bybit", "okx", "binance"]
+    "source": ["deribit", "bybit", "okx", "binance", "derive", "thalex",
+               "delta_india", "delta", "bullish", "paradex"]
   }
 }
 ```
@@ -61,16 +62,12 @@ have to special-case errors.
   "success": false,
   "error": {
     "code": "RATE_LIMIT_EXCEEDED",
-    "message": "Rate limit exceeded. Try again in 60 seconds.",
-    "details": {
-      "retry_after_seconds": 60,
-      "limit": "120 per 1 minute"
-    }
+    "message": "Rate limit exceeded. Try again later."
   },
   "meta": {
-    "version": "2.7",
+    "version": "2.14",
     "timestamp": "2026-04-30T12:00:00.123Z",
-    "request_id": "req_a1b2c3d4..."
+    "request_id": "3f2b8c1e-..."
   }
 }
 ```
@@ -87,8 +84,8 @@ See [Errors](/concepts/errors) for the full list of error codes.
 <ResponseField name="data" type="object">
   The response payload. Present when `success` is `true`. The shape
   varies by endpoint - see the [API reference](/api/v2/gex/levels) for
-  each endpoint's schema. The top 10 most-traffic endpoints have
-  Pydantic-typed schemas in the OpenAPI spec; the rest are documented
+  each endpoint's schema. Fourteen endpoints have
+  typed schemas in the OpenAPI spec; the rest are documented
   with examples.
 </ResponseField>
 
@@ -103,9 +100,9 @@ See [Errors](/concepts/errors) for the full list of error codes.
       Human-readable description.
     </ResponseField>
     <ResponseField name="error.details" type="object">
-      Optional structured payload - e.g. `RATE_LIMIT_EXCEEDED` returns
-      `retry_after_seconds`; `VALIDATION_ERROR` returns the failing
-      field list.
+      Optional structured payload - e.g. `VALIDATION_ERROR` returns the
+      failing parameter list under `errors`. On `RATE_LIMIT_EXCEEDED` the
+      wait is in the `Retry-After` header, not the body.
     </ResponseField>
   </Expandable>
 </ResponseField>
@@ -115,7 +112,7 @@ See [Errors](/concepts/errors) for the full list of error codes.
 
   <Expandable title="properties">
     <ResponseField name="meta.version" type="string" required>
-      The v2 contract version that served the response - currently `"2.7"`.
+      The v2 contract version that served the response - currently `"2.14"`.
 
       This is `major.minor`, and it **changes**: the minor bumps whenever a
       public default or response contract changes (see the
@@ -128,7 +125,7 @@ See [Errors](/concepts/errors) for the full list of error codes.
     </ResponseField>
     <ResponseField name="meta.request_id" type="string">
       Per-request UUID, propagated from `X-Request-ID` header. Include
-      this when reporting issues - we trace by it in our logs and Sentry.
+      this when reporting issues - we trace by it in our logs.
     </ResponseField>
     <ResponseField name="meta.symbol" type="string">
       Symbol the response is about, when applicable
@@ -167,15 +164,16 @@ See [Errors](/concepts/errors) for the full list of error codes.
   </Expandable>
 </ResponseField>
 
-## Pydantic schemas
+## Typed response schemas
 
-Twelve of the 62 v2 endpoints have full Pydantic response schemas in the
+Fourteen of the 70 v2 endpoints have full typed response schemas in the
 OpenAPI spec. Use them with codegen tools (`openapi-python-client`,
 `openapi-typescript-codegen`, etc.) to get typed client SDKs:
 
 - `GexLevelsResponse`, `GexStrikeProfileResponse`, `MaxPainResponse`
 - `ChainResponse`, `ExpirySummaryResponse`, `OpexResponse`
-- `IvTermStructureResponse`, `IvSkewResponse`, `ProbabilityDensityResponse`
+- `IvTermStructureResponse`, `IvSkewResponse`, `IvRvResponse`, `ExpectedMoveResponse`
+- `ProbabilityDensityResponse`
 - `MultiGexLevelsResponse`, `TraceResponse`
 - Plus `ChangelogResponse`
 

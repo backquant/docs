@@ -1,12 +1,12 @@
 ---
 title: "Expected move"
 openapi: "GET /options/expected-move"
-description: "Implied 1σ move. ATM-straddle-derived 1- and 2-sigma expected move (1d horizon)."
+description: "Implied 1σ move. ATM-implied 1- and 2-sigma expected move to the nearest expiry 7 to 30 days out, plus a separate one-day move."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
-ATM-straddle-derived 1- and 2-sigma expected move (1d horizon).
+ATM-implied 1- and 2-sigma expected move (`atm_iv` × sqrt(days/365) × spot) to the nearest expiry 7 to 30 days out (`days_to_expiry`), plus a separate one-day move (`expected_move_1d`).
 
 ## See also
 

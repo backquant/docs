@@ -69,7 +69,8 @@ premium against a coin premium is exactly how a spread of -195% gets published.
   below what trading actually costs, and sorted after every tradeable spread so
   the first page is books you can act on. On a typical BTC chain a majority of
   in-band contracts are crossed, so ordering on the raw number would bury the
-  executable ones. Use `crossed_only=true` to select them.
+  executable ones. `crossed_only=true` selects on `crossed` (below), not on
+  this flag.
 </ResponseField>
 
 <ResponseField name="crossed" type="boolean">
@@ -78,8 +79,8 @@ premium against a coin premium is exactly how a spread of -195% gets published.
 </ResponseField>
 
 <ResponseField name="mixed_settlement" type="boolean">
-  The comparison spans both settlement conventions. Deribit's BTC and ETH
-  options are inverse (coin-settled); the USDC venues are linear. Implied vol
+  The comparison spans both settlement conventions. Deribit's and OKX's BTC
+  and ETH options are inverse (coin-settled); the USDC venues are linear. Implied vol
   is comparable across the two to first order, but part of any gap flagged this
   way is numeraire rather than volatility.
 </ResponseField>
@@ -101,9 +102,8 @@ contributed via `venues` per contract and `coverage.venues` overall.
 | | |
 |---|---|
 | Deribit | Prices, no per-side implied vol |
-| OKX | Per-side implied vol, no prices |
-| Bybit, Binance | Both |
-| Thalex, Delta | Prices, single mark vol |
+| Bybit, OKX, Binance, Delta | Both |
+| Thalex | Prices, single mark vol |
 
 A venue takes part in whichever comparison it actually supplied inputs for.
 Venues missing an input are omitted rather than zero-filled, since a zero would

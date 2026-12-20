@@ -1,16 +1,17 @@
 ---
 title: "Delta flow (customer)"
 openapi: "GET /gex/delta-flow"
-description: "Customer delta flow (HIRO-style) from options tape. Time-bucketed customer signed Black-Scholes delta notional from the multi-venue options tape..."
+description: "Customer delta flow from the options tape. Time-bucketed customer signed Black-Scholes delta notional from the Deribit prints of the options tape..."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
 Time-bucketed **customer** signed Black-Scholes delta notional from the
-options tape (HIRO-style delta line), with cumulative net.
+Deribit prints of the options tape (the customer signed delta line), with
+cumulative net.
 
 - Coins: **BTC**, **ETH**
-- BS inputs use high-quality prints (Deribit for unit and IV consistency)
+- Deribit prints only, for contract-unit and IV consistency (the other venues are not included)
 - Distinct from [dealer-flow](/api/v2/gex/dealer-flow) (chain × price moves)
 
 Positive net ≈ customer buy-side delta. Negative ≈ customer sell-side delta.

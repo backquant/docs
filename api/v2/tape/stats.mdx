@@ -1,12 +1,12 @@
 ---
 title: "Tape - aggregate stats"
 openapi: "GET /tape/stats"
-description: "Tape statistics for a window. Aggregate stats over a time window - useful for Methix-style scorers that don't need raw trades, just the summary numbers."
+description: "Tape statistics for a window. Aggregate stats over a time window - useful for scorers that don't need raw trades, just the summary numbers."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
-Aggregate roll-up over a configurable window (up to 7 days). Returns overall + per-venue totals: trade count, total premium in USD, contract volume, call/put split, and buy-side vs sell-side premium.
+Aggregate roll-up over a configurable window (up to 7 days). Returns overall + per-venue totals: trade count, total premium in USD, traded size in coin units (`contracts`, also as `size_coin`; not a count of venue contracts), call/put split (print counts), and buy-side vs sell-side premium.
 
 Use this when you don't need raw trades - just the headline numbers for a scoring model, dashboard, or alert.
 
@@ -24,7 +24,8 @@ Use this when you don't need raw trades - just the headline numbers for a scorin
       "calls": 31431,
       "puts": 27714,
       "buy_premium_usd": 31252458.99,
-      "sell_premium_usd": 34080364.54
+      "sell_premium_usd": 34080364.54,
+      "size_coin": 59627.75
     },
     "per_venue": {
       "deribit": { "trades": 14610, "premium_usd": 51521299.5, ... },
@@ -33,7 +34,7 @@ Use this when you don't need raw trades - just the headline numbers for a scorin
       "binance": { "trades": 6,     "premium_usd": 158.0,      ... }
     }
   },
-  "meta": { "version": "2.7", "computed_at": "...", "source": [...] }
+  "meta": { "version": "2.14", "computed_at": "...", "source": [...] }
 }
 ```
 

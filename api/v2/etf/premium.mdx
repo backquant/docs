@@ -7,7 +7,8 @@ description: "Premium or discount of each spot ETF's market price to its net ass
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
 Premium or discount of each fund's market price to its net asset value.
-Available for BTC and ETH.
+Available for BTC. `symbol=ETH` is accepted but returns `404`: premium /
+discount to NAV is published for the BTC funds only.
 
 As with [flows](/api/v2/etf/flows), check `meta.extra.days_since_latest` before
 treating the last point as current.

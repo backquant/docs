@@ -49,7 +49,7 @@ last-Friday-of-month rules client-side:
 | `quarterly` | Last Friday of Mar / Jun / Sep / Dec | `28MAR25`, `27JUN25`, `26SEP25`, `26DEC25` |
 | `monthly` | Last Friday of any other month | `25APR25` (April 30 is Wednesday → last Friday is the 25th), `30MAY25`, `25JUL25` |
 | `weekly` | Any other Friday | `07MAR25`, `14MAR25`, `21MAR25`, `04APR25`, `11APR25` |
-| `daily` | Any non-Friday weekday | `26MAR25` (Wednesday), `27MAR25` (Thursday) |
+| `daily` | Any non-Friday day | `26MAR25` (Wednesday), `27MAR25` (Thursday) |
 
 `is_anchor: true` is shorthand for `monthly` or `quarterly` - the two
 that institutions watch.
@@ -107,7 +107,7 @@ upward = bullish positioning rolling forward.
 
 **OPEX day**: the `max_pain` strike on the anchor expiry is a magnet.
 Combined with [GEX levels](/concepts/gex), you get a tight pin
-prediction window for the close.
+prediction window into the 08:00 UTC settle.
 
 **Post-OPEX**: the next anchor's expected_move and OI tell you whether
 positioning has compressed (low IV, low OI = sell-vol environment) or

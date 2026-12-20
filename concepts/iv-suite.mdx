@@ -26,7 +26,7 @@ question.
 | [`/v2/options/iv/skew`](/api/v2/options/iv/skew) | 25Δ / 10Δ skew + 25Δ butterfly per expiry | Risk-reversal, fear gauge |
 | [`/v2/options/iv/curves`](/api/v2/options/iv/curves) | Full smile per expiry, multi-expiry | Vol surface comparison across tenors |
 | [`/v2/options/iv/smile`](/api/v2/options/iv/smile) | One expiry's fitted smile, with RR, BF and arbitrage checks | Cheaper than `/curves` when you only need one tenor |
-| [`/v2/options/iv/iv-rv`](/api/v2/options/iv/iv-rv) | Daily IV vs realised vol history | Vol-selling timing |
+| [`/v2/options/iv/iv-rv`](/api/v2/options/iv/iv-rv) | Hourly implied vol (DVOL) vs 30-day realised vol history | Vol-selling timing |
 | [`/v2/options/vrp`](/api/v2/options/vrp) | Volatility risk premium (IV − RV history) | Mean-reversion signal on premium richness |
 
 ## Surface
@@ -110,10 +110,10 @@ month or a specific tenor.
 
 ## IV-RV history
 
-`/v2/options/iv/iv-rv` returns the daily history of:
+`/v2/options/iv/iv-rv` returns hourly points over the last 30 days of:
 
-- `iv` - at-the-money implied volatility
-- `rv` - realised volatility (typically 30d)
+- `iv` - implied volatility (Deribit DVOL)
+- `rv` - 30-day realised volatility (hourly returns, annualised)
 - `spread` - IV − RV
 
 Use the spread to decide when implied vol is rich relative to what's
@@ -122,7 +122,8 @@ sustained `spread < 0` is a buy-vol signal.
 
 ## VRP - the volatility risk premium
 
-`/v2/options/vrp` is the same as `iv-rv` but normalised. The vol risk
+`/v2/options/vrp` carries the same IV − RV difference as a `vrp` series,
+alongside `iv` and `rv`. The vol risk
 premium is the *excess* IV traders demand over realised - historically
 positive on average (vol writers earn a premium). Sharp drops below zero
 are usually short-vol unwinds and worth tracking.
@@ -130,7 +131,7 @@ are usually short-vol unwinds and worth tracking.
 ## Filtering knobs across the suite
 
 - `?days=30/90/365` on history endpoints (`/iv-rv`, `/vrp`) - window length
-- `?exchanges=deribit,bybit,okx,binance,derive,thalex,delta_india,delta` - venue filter (term structure recomputes from filtered breakdown)
+- `?exchanges=deribit,bybit,okx,binance,derive,thalex,delta_india,delta,bullish,paradex` - venue filter (term structure recomputes from filtered breakdown)
 - `?dte_max=N` - front-of-curve focus
 - `?historical_compare_days=N` - overlay today's term structure with N days ago
 

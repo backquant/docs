@@ -1,24 +1,22 @@
 ---
 title: "Liquidation distribution"
 openapi: "GET /liquidation/distribution"
-description: "Liquidation histogram with leverage tiers. Per-price-level long and short liquidation volumes, with a leverage tier estimate based on distance from..."
+description: "Liquidation histogram with leverage tiers. Per-price-level estimated resting long and short positions from the liquidation model, in coins, with each level's leverage cohort."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
-Per-price-level long and short liquidation volumes with a leverage-tier
-estimate based on distance from spot. Use it as a histogram visualisation
+Per-price-level estimated resting long and short positions from the
+liquidation model, in coins of the base asset (BTC for BTCUSDT): where open
+positions would be liquidated, not liquidations that happened. Use it as a histogram visualisation
 or as input to position-sizing logic - clusters of leverage near current
 price are where stop-cascades typically trigger.
 
-Leverage tiers are estimated from distance to spot:
-
-| Distance from spot | Tier |
-| --- | --- |
-| 0-1% | 100x (high) |
-| 1-2% | 50x (medium-high) |
-| 2-4% | 25x (medium) |
-| 4%+ | 10x (low) |
+`leverage_tier` is the model's leverage cohort whose liquidation, for a
+position opened at the current price, lies nearest the level (10x to 100x on
+the majors, 3x to 20x on HYPE). It is a distance label, so it moves with price.
+`tier_color` ranks it, highest leverage first: `high`, `medium_high`, `medium`,
+`low`.
 
 Updated every 5 minutes server-side.
 

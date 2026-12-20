@@ -58,12 +58,12 @@ is their current position?"
 ## Vanna - the vol-rallies-the-tape effect
 
 Vanna is **dDelta/dVol**. Positive vanna means: when IV rises, dealer
-delta increases (they need to buy underlying); when IV falls, dealer
-delta decreases (they sell). The classic "vol crush rallies the
+delta increases (they sell underlying to stay hedged); when IV falls,
+dealer delta decreases (they buy). The classic "vol crush rallies the
 underlying" pattern is vanna in action.
 
-In crypto, vanna concentrates around 25Δ strikes (where vega is
-biggest). Watch for cliffs in the vanna profile near current spot -
+In crypto, vanna concentrates around 25Δ strikes (where vega changes
+fastest with spot). Watch for cliffs in the vanna profile near current spot -
 those are levels where a vol move triggers hedging flows that move
 price.
 
@@ -71,10 +71,13 @@ price.
 
 Charm is **dDelta/dTime**. As an option ages with no underlying move,
 its delta drifts (calls toward 0 or 1, puts toward 0 or -1). Dealers
-hedge that drift, which creates predictable end-of-day flows.
+hedge that drift, which creates predictable flows into the 08:00 UTC
+settle. Positive dealer charm means the dealer book's delta rises as
+time passes, so dealers sell the underlying to stay hedged; negative
+charm means they buy.
 
-Watch this in the last hour before close (especially before OPEX
-days) - large charm at strikes near spot means dealers will be
+Watch this in the hours before the 08:00 UTC settle (especially before
+OPEX days) - large charm at strikes near spot means dealers will be
 adjusting deltas just from time passing, even if price doesn't move.
 
 ## Vega - vol P&L geography
@@ -87,7 +90,7 @@ vol move there has outsized impact on the dealer book.
 
 Each greek endpoint accepts:
 
-- `?exchanges=deribit,bybit,okx,binance,derive,thalex,delta_india,delta` - venue filter
+- `?exchanges=deribit,bybit,okx,binance,derive,thalex,delta_india,delta,bullish,paradex` - venue filter
 - `?moneyness_min=0.9&moneyness_max=1.1` - focus on ATM ±10%
 - `?dte_max=7` - recompute from raw chain limited to short-DTE
   contracts (cached 30s per `(symbol, greek, dte_max)` so repeated

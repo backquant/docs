@@ -16,9 +16,9 @@ this endpoint.
 
 | Field | Scope |
 |---|---|
-| `oi` | All eight venues, summed |
-| `bid`, `ask`, `mark` | **Deribit only.** Use [venue-book](/api/v2/options/venue-book) for consolidated best bid and offer |
-| `volume`, `notional_volume`, `trade_count` | All eight venues on **BTC and ETH**; Deribit only on SOL, Derive only on HYPE |
+| `oi` | All ten venues, summed |
+| `bid`, `ask`, `mark` | **One venue's quote:** Deribit's wherever Deribit lists the contract, otherwise the first venue that lists it. Use [venue-book](/api/v2/options/venue-book) for consolidated best bid and offer |
+| `volume`, `notional_volume`, `trade_count` | All ten venues on **BTC and ETH**; Deribit only on SOL, Derive only on HYPE |
 
 The activity fields cover a rolling 24 hours and arrive under
 `?include=volume`. `volume` is contracts, `notional_volume` is **premium paid

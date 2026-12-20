@@ -14,7 +14,7 @@ allowance, and nothing here is charged differently: a tool call is a request.
 | One tool call | One request against your monthly allowance |
 | One question | Often **several** tool calls |
 | A JSON-RPC batch | Charged **per `tools/call` inside it**, not once per request |
-| Per-minute burst | Shared with REST, same ceiling |
+| Per-minute burst | Same ceiling as REST, counted separately from it |
 | Inference | Not billed by us. Your AI client uses your own subscription |
 
 A single question routinely fires three to ten tool calls: the model may list
@@ -56,10 +56,12 @@ sign-in. Reconnect from your client's settings. Tokens are tied to the
 BackQuant account that approved them, so this also appears after you revoke a
 connection.
 
-If you connect with an API key rather than OAuth, the same situation reads as
-`the access token is invalid or expired`. That means the key was mistyped,
-revoked, or belongs to a plan without API access. Check it at the API dashboard
-rather than reconnecting, since there is no sign-in step to repeat.
+If you connect with an API key rather than OAuth, a revoked or unknown key
+reads as `the API key is invalid or inactive`, and a mistyped one as
+`the access token is invalid or expired`. Check it at the API dashboard rather
+than reconnecting, since there is no sign-in step to repeat. A valid key on a
+plan without active API access reads as
+`an active BackQuant API subscription is required` instead.
 
 ### Your plan does not include API access
 
@@ -74,15 +76,16 @@ again; nothing needs reconnecting on our side.
 
 ### Monthly quota exhausted
 
-The tool returns the API's own message, which names the cap, and your client
-relays it mid-conversation. Nothing is broken; the allowance is spent for the
-calendar month. Quotas run per user, not per key, and reset at the start of the
-next month in UTC.
+The request is refused (HTTP 429) with
+`monthly request quota exhausted; it resets at the start of next month`.
+Nothing is broken; the allowance is spent for the calendar month. Quotas run
+per user, not per key, and reset at the start of the next month in UTC.
 
 ### Too many calls too quickly
 
 A burst above the per-minute ceiling is rejected until the window rolls. In
-practice this means waiting a few seconds and asking again.
+practice this means waiting until the current minute is up, at most a minute,
+and asking again.
 
 ### The data is not available
 
@@ -114,5 +117,6 @@ which has no such budget.
 - **BTC and ETH** have the fullest coverage, including multi-venue aggressor
   tape. SOL and HYPE are supported where data exists.
 - **Historical depth varies by dataset** and is shorter than live coverage. If a
-  window comes back shorter than you asked for, that is the stored depth, not an
+  window comes back shorter than you asked for, that is the stored depth or your
+  plan's history window (see [Rate limits](/concepts/rate-limits)), not an
   error.

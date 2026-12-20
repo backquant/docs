@@ -5,15 +5,16 @@ description: "Per-tier burst and monthly quotas, response headers, and backoff s
 
 <div className="bq-summary">
 
-- Limits apply per user, shared across all your API keys, as a per-minute burst cap plus a UTC calendar-month request quota.
+- The per-minute burst cap applies per API key; the UTC calendar-month request quota is per user, shared across all your API keys.
 - Exceeding either returns `429` with `RATE_LIMIT_EXCEEDED`; if `X-Quota-Remaining` is `0`, stop retrying rather than sleeping on `Retry-After`.
 - WebSocket sessions count only against the concurrent connection cap, not your monthly REST quota.
 - History requests beyond your plan's window are never rejected; `meta.extra.history_clamp` reports what you asked for and what was served.
 
 </div>
 
-Rate limits are enforced per **user** (shared across that user's API
-keys) based on subscription level. Exceeding a limit returns `429` with
+Rate limits are set by subscription level. The per-minute burst applies
+per **API key**; the monthly quota is per **user**, shared across that
+user's API keys. Exceeding a limit returns `429` with
 `RATE_LIMIT_EXCEEDED`.
 
 As of API **v2.5.0** there are two dimensions:
@@ -44,7 +45,7 @@ Plan mapping notes (2.5.0):
 
 - Crypto API plans `api_only_monthly` / `api_only_yearly` → **standard**.
 - Terminal Yearly (`yearly`) includes **starter** API access.
-- Bundle `api_monthly` maps to **pro** (120/min). Legacy `api` is also treated as pro.
+- Bundles `api_monthly` / `api_yearly` map to **pro** (120/min). Legacy `api` is also treated as pro.
 
 [Get or upgrade access at backquant.com/api-access](https://backquant.com/api-access).
 

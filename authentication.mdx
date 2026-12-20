@@ -67,8 +67,8 @@ the API before signing up:
 | Endpoint | Purpose |
 | --- | --- |
 | `/v2/openapi.json` | Full machine-readable OpenAPI 3 spec |
-| `/v2/docs` | Swagger UI - interactive playground |
-| `/v2/redoc` | ReDoc - alternative reference renderer |
+| `/v2/docs` | Interactive playground |
+| `/v2/redoc` | Alternative reference renderer |
 | `/v2/health` | Liveness/readiness probe for monitors |
 
 Every other route requires `X-API-Key`.
@@ -86,9 +86,9 @@ A missing or invalid API key returns a `401` response with the
     "message": "Missing X-API-Key header"
   },
   "meta": {
-    "version": "2.7",
+    "version": "2.14",
     "timestamp": "2026-04-30T12:00:00Z",
-    "request_id": "req_..."
+    "request_id": "3f2b8c1e-..."
   }
 }
 ```

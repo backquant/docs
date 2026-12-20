@@ -1,12 +1,12 @@
 ---
 title: "3D greek surface"
 openapi: "GET /options/greeks/3d/surface"
-description: "Strike × expiry surface for any greek. Z = sum(greek × OI) per (strike, expiry) cell."
+description: "Strike × expiry surface for any greek. Z = the greek's $ exposure summed over OI per (strike, expiry) cell."
 ---
 
 import EnterpriseCta from "/snippets/enterprise-cta.mdx";
 
-Z = sum(greek × OI) per (strike, expiry) cell for any greek. Useful for 3D visualizations or for spotting where exposure concentrates across the term structure.
+Z = the greek's $ exposure summed over OI per (strike, expiry) cell (no dealer sign) for any greek. Useful for 3D visualizations or for spotting where exposure concentrates across the term structure.
 
 ## See also
 

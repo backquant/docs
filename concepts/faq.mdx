@@ -50,9 +50,9 @@ You're probably reading `data` before checking `success`. The envelope
 
 ### I just hit `RATE_LIMIT_EXCEEDED`. What now?
 
-Check the `Retry-After` response header (or the
-`error.details.retry_after_seconds` field in the body). Wait that
-many seconds, then retry. If it happens repeatedly, your polling
+Check the `Retry-After` response header. Wait that many seconds, then
+retry (if `X-Quota-Remaining` is `0`, the monthly quota is exhausted:
+stop retrying). If it happens repeatedly, your polling
 cadence is too aggressive - see the rate-limits page or consider
 upgrading your tier at
 [backquant.com/api-access](https://backquant.com/api-access).
@@ -88,7 +88,7 @@ No. History and stress-history are stored **std** series. Live levels,
 strike profile, TRACE, and greek profiles default to **flow**. Do not
 mix them in one chart without noting the model.
 
-### Dealer-flow vs delta-flow: which is HIRO-style customer flow?
+### Dealer-flow vs delta-flow: which one is customer flow?
 
 - **`/v2/gex/delta-flow`** and tape **`weight=delta`**: customer signed
   delta notional from the options tape.
@@ -100,9 +100,11 @@ Positive delta-flow ≈ net customer buy-side delta.
 
 ### WebSocket `gex.levels.BTCUSDT` vs REST `/v2/gex/levels`?
 
-REST rebuilds with default **flow** (unless you pass `positioning=std`).
-The WebSocket levels channel pushes a **std** levels snapshot when it
-updates (~30s). Use REST when you need flow; use WS for a light std pulse.
+Both serve **flow**-signed levels from the same builder, so they agree.
+The WebSocket levels channel pushes them when they change (checked about
+every 30s); if the aggressor tape is unavailable for a symbol it falls
+back to std, labelled `positioning: "std"` with a `fallback_reason`. Use
+REST when you need `positioning=std` or the optional `include=` sections.
 
 ## Pagination, filters, and projection
 
@@ -136,9 +138,10 @@ You can use both in the same call.
 ### How do I filter by strike around spot without knowing spot price?
 
 Use **moneyness bounds** (`?moneyness_min=0.9&moneyness_max=1.1`) - the
-server resolves them against current spot for you. Or
-`?spot_window_pct=5` for a symmetric ±5% window. Both work on every
-endpoint that accepts strike-axis filters.
+server resolves them against current spot for you. They work on every
+endpoint that accepts strike-axis filters. On
+[`/v2/gex/strike-profile`](/api/v2/gex/strike-profile) you can also pass
+`?spot_window_pct=5` for a symmetric ±5% window.
 
 ## OPEX, expiries, dates
 
@@ -179,7 +182,7 @@ See [curl recipes](/examples/curl) for the codegen one-liners.
 
 ### How do I report a bug?
 
-Email **dev@backquant.com** with:
+Email **admin@backquant.com** with:
 
 1. The endpoint URL you hit
 2. The `meta.request_id` from the response (lets us trace the exact call)
@@ -204,5 +207,5 @@ applies on your next API call.
 
 No - personal-use plans don't permit redistribution. If you're
 building a product on top of the API that resells the data, contact
-**dev@backquant.com** for an enterprise discussion. See
+**admin@backquant.com** for an enterprise discussion. See
 [Terms of Service](https://www.backquant.com/terms).
