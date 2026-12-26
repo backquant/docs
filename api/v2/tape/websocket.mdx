@@ -129,7 +129,7 @@ Each command receives a corresponding ack frame.
 
 | Field | Meaning |
 |---|---|
-| `venue` | `deribit` \| `bybit` \| `okx` \| `binance` \| `derive` \| `thalex` \| `delta_india` \| `delta` |
+| `venue` | `deribit` \| `bybit` \| `okx` \| `binance` \| `derive` \| `thalex` \| `delta_india` \| `delta` \| `bullish` \| `paradex` (the last two are accepted on subscribe but their trades are not collected yet, so no prints carry them) |
 | `amount` | **Coin-equivalent** size (normalized at ingest) |
 | `price` | Venue-quoted price (units vary by venue) |
 | `premium_usd` | Canonical USD premium - **rank and filter on this** |
