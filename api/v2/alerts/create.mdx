@@ -1,0 +1,25 @@
+---
+title: "Make one alert"
+openapi: "POST /alerts"
+description: "Make one crypto alert from a single condition, as the terminal's alert composer does."
+---
+
+import EnterpriseCta from "/snippets/enterprise-cta.mdx";
+
+Send `{coin, condition, name?, cooldown_sec?, channels?}`:
+
+- `coin`: `BTC`, `ETH`, `SOL` or `HYPE`.
+- `condition`: ONE condition, `{type, ...}`. [Alert kinds](/api/v2/alerts/kinds) lists every `type` and its fields. A condition built from several (all / any) or a Vex script is refused with 400.
+- `name`: optional, up to 120 characters.
+- `cooldown_sec`: optional, 0 to 604,800 (a week); one hour when left out.
+- `channels`: optional, any of `in_app`, `web_push`, `email`, `telegram`. In the app is always among them.
+
+The alert is filled in exactly as the terminal's composer fills it. Kinds that read dealer levels use the measured-flow model and the front (0DTE) expiry, so they run on the coins with measured flow, BTC and ETH; other coins are refused for them. Your plan's alert count and rules apply as in the terminal.
+
+**Permission.** Writes need the key's own **Can manage my alerts**, off for every key until you turn it on for that key in API settings. Without it a write answers 403: This key cannot manage alerts.
+
+**Limits.** A write (make, pause or arm, delete) costs 5 of the key's per-minute calls, and an account makes at most 30 writes a minute.
+
+**Retries.** Send an `Idempotency-Key` header and a retried POST with the same key makes one alert, not two (kept 24 hours).
+
+<EnterpriseCta />

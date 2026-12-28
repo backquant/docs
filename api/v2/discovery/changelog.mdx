@@ -16,6 +16,23 @@ first).
 
 | Version | Date | Summary |
 |---|---|---|
+| **2.15.1** | 2026-12-26 | Live liquidations on the [WebSocket](/api/v2/tape/websocket): `liquidations.{COIN}`. |
+| **2.15.0** | 2026-12-26 | Your alerts over the API: [`/v2/alerts`](/api/v2/alerts/list). |
+| **2.14.19** | 2026-12-26 | A data-store outage answers 503, never "not found". |
+| **2.14.18** | 2026-12-25 | The newest tape prints are held to your plan's history depth too. |
+| **2.14.17** | 2026-12-25 | The tape's cursor is held to your plan's history depth. |
+| **2.14.16** | 2026-12-24 | The options range is never priced on an old implied-vol reading. |
+| **2.14.15** | 2026-12-24 | `/v2/gex/ladder` says when its caps cut. |
+| **2.14.14** | 2026-12-23 | Coverage that was silent is now stated: strike bands, a local net GEX, imbalance classes, capped grids. |
+| **2.14.13** | 2026-12-23 | Max pain with no open interest is null; probability-density `dte_max` uses the stored DTE; IV-RV / VRP state their span. |
+| **2.14.12** | 2026-12-23 | `/v2/options/greeks/{greek}`: `total_exposure` covers the strikes returned; venue-filtered side arrays are null. |
+| **2.14.11** | 2026-12-23 | `/v2/ws/options` `gex.levels`: the std fallback carries the 0DTE levels. |
+| **2.14.10** | 2026-12-23 | `/v2/options/expected-move` with `exchanges=`: the chosen venues' move or nulls, never the all-venue move. |
+| **2.14.9** | 2026-12-23 | Positioning labels report the model that ran; multi-symbol `computed_at` is the stalest input. |
+| **2.14.8** | 2026-12-23 | `/v2/gex/time-heatmap?positioning=std` without filters covers every expiry; the strike band is reported. |
+| **2.14.7** | 2026-12-23 | `/v2/etf/flows` and `/v2/etf/aum` name the days that may still be incomplete. |
+| **2.14.6** | 2026-12-23 | `/v2/gex/strike-expiry-heatmap` and `/v2/gex/strike-profile` (named expiry) under `exchanges=`: half-dollar strikes no longer merge. |
+| **2.14.5** | 2026-12-23 | Crypto `/v2/gex/strike-profile` lists every strike; its open-interest totals are the whole chain's. |
 | **2.14.4** | 2026-12-13 | `30m` on [candles](/api/v2/market/candles) and [`/v2/market/bundle`](/api/v2/market/bundle) covers the full year (rolled up from the 15-minute candles). |
 | **2.14.3** | 2026-12-13 | [`/v2/gex/delta-flow`](/api/v2/gex/delta-flow) splits the customer delta flow into calls and puts. |
 | **2.14.2** | 2026-12-10 | The [WebSocket](/api/v2/tape/websocket) no longer closes a client after 60 s because it never sent `{"action":"ping"}`; protocol pings close a dead connection instead. |

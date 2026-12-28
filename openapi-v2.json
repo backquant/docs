@@ -3,7 +3,7 @@
   "info": {
     "title": "BackQuant API v2",
     "description": "\n# BackQuant API v2\n\nOptions + gamma-exposure focused public API. Built on the same data the\nBackQuant Pro Terminal renders - pre-computed every 30s, served from cache.\n\n## What's in v2\n\n* **Discovery**: `/v2/symbols` (universe + per-symbol freshness + supported\n  endpoint list), `/v2/expiries` (active expiry tokens with DTE), `/v2/status`\n  (per-symbol-per-category health with thresholds + overall classification).\n* **GEX**: composable levels (HVL / call wall / put support / max-pain /\n  expected move / gamma-flip zones), strike profile with typed expiry\n  filter, expiry profile, strike × expiry heatmap with downsampling,\n  greek time-heatmap with DTE/OI/IV filters, history (cursor-paginated),\n  stored stress history, **per-expiry max-pain with pain curve**.\n* **Options**: filtered options chain with two-layer projection (top-level\n  `?fields=` and per-contract `?include=oi,iv,greeks,bid_ask,volume,gex`)\n  plus moneyness filter (`?moneyness_min=0.9&moneyness_max=1.1`), expiry\n  summary table, full IV suite (surface / term structure / 25Δ-10Δ skew /\n  curves / **single-expiry smile** / IV-RV history / VRP), expected move,\n  **Breeden-Litzenberger probability density and surface**, typed greek\n  profiles (delta / theta / vanna / charm / vega), strike × time charm/vega\n  surfaces, strike × expiry 3D greek surface, OI by expiry + history,\n  put/call ratio (intraday or daily), 0DTE & weekly premium tide,\n  dated-futures term structure.\n* **Liquidation**: heatmap + leverage-tiered distribution.\n* **Multi**: `/v2/multi/gex/levels` - bundled multi-symbol read across the\n  universe in one round-trip, with the same `?include=` model as the\n  single-symbol endpoint.\n\n## Authentication\n\nEvery v2 route (except `/v2/openapi.json`, `/v2/docs`, `/v2/redoc`, and\n`/v2/health`) requires the `X-API-Key` header.\n\n```\nX-API-Key: bq_live_your_api_key_here\n```\n\n**Get your API key at [backquant.com/api-access](https://backquant.com/api-access).**\n\nThe same key works across v1 and v2 - if you already have a v1 key, no\nre-issuance is needed.\n\n## Rate limits\n\nTwo budgets, both derived from your subscription tier: a **monthly request\nallowance** per account, and a **per-minute burst** per key. Size your\nintegration against the monthly figure - sustained polling at the burst rate\nexhausts the month early.\n\n| Plan                      | Monthly allowance | Burst    | Sustained   |\n|---------------------------|-------------------|----------|-------------|\n| Starter (Terminal Yearly) | 10,000 req/month  | 30/min   | ~333/day    |\n| Standard (Crypto API)     | 250,000 req/month | 60/min   | ~8,300/day  |\n| Pro (Terminal + API)      | 1,000,000/month   | 120/min  | ~33,000/day |\n| Enterprise                | custom            | 600/min  | custom      |\n\nHeaders `X-RateLimit-Limit / -Remaining / -Reset` (burst) and\n`X-Quota-Limit / -Used / -Remaining / -Period` (monthly) are included in\nevery response; the rate-limit triple is echoed inside `meta.rate_limit`\nwhen populated by middleware. Exceeding either budget returns `429`.\n\nThe live ladder is served at `GET /v2/meta` under `rate_limits`.\n\n## Response envelope\n\n```json\n{\n  \"success\": true,\n  \"data\": { ... },\n  \"meta\": {\n    \"version\": \"2.0\",\n    \"timestamp\": \"2026-04-29T12:00:00.000Z\",\n    \"request_id\": \"req_…\",\n    \"symbol\": \"BTCUSDT\",\n    \"spot_price\": 67213.5,\n    \"computed_at\": \"2026-04-29T11:59:48.000Z\",\n    \"freshness_seconds\": 12.0,\n    \"source\": [\"deribit\",\"bybit\",\"okx\",\"binance\",\"derive\",\"thalex\",\"delta_india\",\"delta\",\"bullish\",\"paradex\"],\n    \"exchanges_filtered\": [\"deribit\",\"bybit\"]\n  }\n}\n```\n\n## Errors\n\n```json\n{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"No data for BTCUSDT\"\n  },\n  \"meta\": { \"version\": \"2.0\", \"timestamp\": \"...\" }\n}\n```\n\n| Code                  | When |\n|-----------------------|------|\n| `UNAUTHORIZED`        | Missing or invalid API key |\n| `FORBIDDEN`           | Subscription doesn't allow API access |\n| `NOT_FOUND`           | Symbol/expiry/etc. not present in cache |\n| `VALIDATION_ERROR`    | Bad query parameters |\n| `RATE_LIMIT_EXCEEDED` | Per-tier limit hit |\n| `UPSTREAM_ERROR`      | Cache or DB temporarily unreachable |\n| `INTERNAL_ERROR`      | Anything else |\n    ",
-    "version": "2.14"
+    "version": "2.15"
   },
   "paths": {
     "/health": {
@@ -140,6 +140,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -250,6 +268,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -370,6 +406,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -480,6 +534,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -624,6 +696,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -734,6 +824,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -930,6 +1038,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -1226,6 +1352,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1436,6 +1580,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -1718,6 +1880,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1733,7 +1913,7 @@
           "GEX"
         ],
         "summary": "Strike × time greek heatmap",
-        "description": "Time-series of greek exposures by strike. Pick the greek (`gex|dex|vex|charm|vanna`) and bound by DTE / OI / IV.\n\n**Units.** gex $ per 1% move, dex $ delta, vex $ per vol point, charm $ delta per day, vanna $ delta per vol point.\n\n**Positioning (default: flow).** Each historical snapshot is re-signed with the current multi-venue aggressor tape (BTC/ETH) when `positioning=flow`. `std` uses textbook OI signs (or the pre-computed cache when unfiltered + std).\n\nUnfiltered std+gex still serves the pre-computed cache (cheap); flow and filters rebuild from the last ~48 raw snapshots.",
+        "description": "Time-series of greek exposures by strike. Pick the greek (`gex|dex|vex|charm|vanna`) and bound by DTE / OI / IV.\n\n**Units.** gex $ per 1% move, dex $ delta, vex $ per vol point, charm $ delta per day, vanna $ delta per vol point.\n\n**Positioning (default: flow).** Each historical snapshot is re-signed with the current multi-venue aggressor tape (BTC/ETH) when `positioning=flow`. `std` uses textbook OI signs.\n\n**Coverage.** Unfiltered calls (either positioning) read the precomputed series over every expiry (DTE 0-365); filters rebuild from the last ~48 raw snapshots. Each cell covers strikes within `meta.extra.strike_band_pct` (15) percent of that frame's spot. If the precomputed series is unavailable, unfiltered std GEX falls back to a cache of the 0-7 day expiries only, and says so: `filters_applied` reads `dte_min` 0 / `dte_max` 7 and `meta.extra.fallback` explains.",
         "operationId": "get_time_heatmap_gex_time_heatmap_get",
         "parameters": [
           {
@@ -1954,6 +2134,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2122,6 +2320,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2137,7 +2353,7 @@
           "GEX"
         ],
         "summary": "Long-window GEX levels from the stored history (per symbol)",
-        "description": "Persistent record of HVL / call wall / put wall / net GEX, suitable for backtests or regime analysis. Window is bounded to 30 days (720 hours) so a query never blows out the read pool. A level that did not exist at that time (no flip within 25% of spot, no wall on a side) is `null`, never `0`.\n\n**Per symbol.** Each symbol has its own stored series. BTC has the deepest history; the other symbols began accruing when multi-symbol storage shipped (migration 065) and can be shorter or empty for an older window. An empty response means no stored rows for that symbol and window, never another symbol's data.\n\n**Positioning:** stored under **std** (textbook OI). Live GEX defaults to flow; this endpoint remains std historical, so do not overlay it directly on live flow-signed levels.",
+        "description": "Persistent record of HVL / call wall / put wall / net GEX, suitable for backtests or regime analysis. Window is bounded to 30 days (720 hours) so a query never blows out the read pool. A level that did not exist at that time (no flip within 25% of spot, no wall on a side) is `null`, never `0`.\n\n**`net_gex` is local, not the whole chain:** it sums strikes within 5% of spot (`net_gex_band_pct`), the gamma near price. HVL and the walls read the whole chain.\n\n**Per symbol.** Each symbol has its own stored series. BTC has the deepest history; the other symbols began accruing when multi-symbol storage shipped (migration 065) and can be shorter or empty for an older window. An empty response means no stored rows for that symbol and window, never another symbol's data.\n\n**Positioning:** stored under **std** (textbook OI). Live GEX defaults to flow; this endpoint remains std historical, so do not overlay it directly on live flow-signed levels.",
         "operationId": "get_stress_history_gex_stress_history_get",
         "parameters": [
           {
@@ -2264,6 +2480,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -2414,6 +2648,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2429,7 +2681,7 @@
           "GEX"
         ],
         "summary": "Strike ladder: dealer exposure by strike x expiry",
-        "description": "Dealer exposure per strike and per expiry for one metric, the grid behind the terminal's HEATMAP. Every value is dealer position x greek per contract, summed per (strike, expiry):\n\n* `gex` - $ of delta dealers must trade per 1% move\n* `dex` - $ delta\n* `vanna` - $ of delta per +1 vol point\n* `charm` - $ of delta per day of time passing\n* `vega` - $ per +1 vol point\n* `oi` - open interest in coin units (unsigned). Every venue is stored coin-consistent, so this differs from a venue's own contract count where a contract is not one coin (OKX: 0.01 BTC, 0.1 ETH).\n* `pos` - the dealer position itself, in coin units\n\n`cells` has one row per strike in `strikes` and one column per expiry in `expiries` (the nearest `expiries`, default 8). `total` is each strike summed over every expiry in scope, including those beyond the columns, and `top` / `king` rank strikes by it. For `gex`, `levels` carries the gamma flip and walls by the same rule as /v2/gex/levels.\n\n**Positioning (default: flow).** `flow` uses BackQuant's measured dealer position (BTC and ETH); `std` the textbook convention (call:+OI, put:-OI). Under `flow` each venue's trades count until that venue's settle (08:00 UTC; Delta Exchange and Delta India 12:00 UTC), so from 08:00 to 12:00 UTC the day's expiry carries Delta's own position. See `meta.extra.positioning`; `oi` is unsigned.\n\n`expiry` scopes which expiries count: `all`, `0dte`, `front`, `week` (7 days), `month` (31 days), or a comma list of ISO dates or tokens like `30OCT26`. `span` keeps strikes within spot x (1 +/- span); `group` merges strikes into buckets about that many strike steps wide. Every venue in the chain is included.",
+        "description": "Dealer exposure per strike and per expiry for one metric, the grid behind the terminal's HEATMAP. Every value is dealer position x greek per contract, summed per (strike, expiry):\n\n* `gex` - $ of delta dealers must trade per 1% move\n* `dex` - $ delta\n* `vanna` - $ of delta per +1 vol point\n* `charm` - $ of delta per day of time passing\n* `vega` - $ per +1 vol point\n* `oi` - open interest in coin units (unsigned). Every venue is stored coin-consistent, so this differs from a venue's own contract count where a contract is not one coin (OKX: 0.01 BTC, 0.1 ETH).\n* `pos` - the dealer position itself, in coin units\n\n`cells` has one row per strike in `strikes` and one column per expiry in `expiries` (the nearest `expiries`, default 8). `total` is each strike summed over every expiry in scope, including those beyond the columns, and `top` / `king` rank strikes by it. For `gex`, `levels` carries the gamma flip and walls by the same rule as /v2/gex/levels.\n\n**Positioning (default: flow).** `flow` uses BackQuant's measured dealer position (BTC and ETH); `std` the textbook convention (call:+OI, put:-OI). Under `flow` each venue's trades count until that venue's settle (08:00 UTC; Delta Exchange and Delta India 12:00 UTC), so from 08:00 to 12:00 UTC the day's expiry carries Delta's own position. See `meta.extra.positioning`; `oi` is unsigned.\n\n`expiry` scopes which expiries count: `all`, `0dte`, `front`, `week` (7 days), `month` (31 days), or a comma list of ISO dates or tokens like `30OCT26`. `span` keeps strikes within spot x (1 +/- span); `group` merges strikes into buckets about that many strike steps wide. Every venue in the chain is included.\n\n**Caps.** At most 120 strikes, the nearest to spot within `span` (`strikes_in_span` counts them before the cap, `strikes_capped` says so); `available_expiries` lists the nearest 40 (`available_expiries_total` counts all).",
         "operationId": "get_gex_ladder_gex_ladder_get",
         "parameters": [
           {
@@ -2651,6 +2903,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2836,6 +3106,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2995,6 +3283,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -3179,6 +3485,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3320,6 +3644,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -3757,6 +4099,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3879,6 +4239,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -4033,6 +4411,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -4247,6 +4643,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4395,6 +4809,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4523,6 +4955,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -4685,6 +5135,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4813,6 +5281,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -4965,6 +5451,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5107,6 +5611,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -5273,6 +5795,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -5469,6 +6009,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5597,6 +6155,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -5849,6 +6425,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5864,7 +6458,7 @@
           "Options"
         ],
         "summary": "Strike × time greek surface",
-        "description": "Time-evolving surface for `charm` or `vega` - strike on one axis, time on the other. Already pre-computed for the pro terminal; exposed here for quant tooling that wants the same view.\n\n**Units** (`unit` in the response): charm $ delta per day, vega $ per vol point, each summed over open interest at the strike.\n\n`exchange_breakdown` - the per-venue split repeated at every point on the surface - is roughly three quarters of the payload and is **opt-in** via `?include=exchange_breakdown`. Same flag and same default as `GET /v2/options/pcr`.",
+        "description": "Time-evolving surface for `charm` or `vega` - strike on one axis, time on the other. Already pre-computed for the pro terminal; exposed here for quant tooling that wants the same view.\n\n**Units** (`unit` in the response): charm $ delta per day, vega $ per vol point, each summed over open interest at the strike.\n\n**Coverage:** strikes within 15% of spot (`meta.extra.strike_band_pct`); the totals cover those strikes, not the whole chain.\n\n`exchange_breakdown` - the per-venue split repeated at every point on the surface - is roughly three quarters of the payload and is **opt-in** via `?include=exchange_breakdown`. Same flag and same default as `GET /v2/options/pcr`.",
         "operationId": "get_greek_surface_options_greeks_surfaces__greek__get",
         "parameters": [
           {
@@ -6010,6 +6604,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -6166,6 +6778,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -6380,6 +7010,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6540,6 +7188,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -6732,6 +7398,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6876,6 +7560,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -7038,6 +7740,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7166,6 +7886,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -7328,6 +8066,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -7587,6 +8343,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7831,6 +8605,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -8051,6 +8843,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -8187,6 +8997,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -8315,6 +9143,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -8508,6 +9354,24 @@
               }
             }
           },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
           "400": {
             "content": {
               "application/json": {
@@ -8688,6 +9552,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -8859,6 +9741,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9022,6 +9922,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -9217,6 +10135,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9380,6 +10316,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -9577,6 +10531,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9592,7 +10564,7 @@
           "ETF"
         ],
         "summary": "Spot ETF daily flows",
-        "description": "Daily creations and redemptions for spot crypto ETFs, per fund and in total, with running cumulatives.\n\n`region=us` (default) covers the US spot ETFs. `region=hk` covers the Hong Kong listings and is available for BTC only.\n\nFlows publish on trading days, so the newest date is normally the previous business day. Check `meta.extra.days_since_latest` before treating the last point as current.",
+        "description": "Daily creations and redemptions for spot crypto ETFs, per fund and in total, with running cumulatives.\n\n`region=us` (default) covers the US spot ETFs. `region=hk` covers the Hong Kong listings and is available for BTC only.\n\nFlows publish on trading days, so the newest date is normally the previous business day. Check `meta.extra.days_since_latest` before treating the last point as current.\n\n**The newest days may be incomplete.** Funds report late (the largest is often an evening behind) and an unreported fund reads 0 until it does. A day is listed in `partial_dates` until the end of the next trading day in its market; `latest_complete_date` is the newest day past that, and `pending_funds` names the funds at 0 or null on the newest day that reported the day before. Use `latest_complete_date` for a settled figure.",
         "operationId": "get_etf_flows_etf_flows_get",
         "parameters": [
           {
@@ -9721,6 +10693,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -9863,6 +10853,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9989,6 +10997,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -10126,6 +11152,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -10334,6 +11378,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10499,6 +11561,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10650,6 +11730,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10792,6 +11890,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -11147,6 +12263,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -11303,6 +12437,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -11494,6 +12646,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -11509,7 +12679,7 @@
           "Tape"
         ],
         "summary": "Time-bucketed aggressor imbalance (premium or customer delta)",
-        "description": "Server-side rollup of the options tape into time buckets. `weight=flow` (default) returns multi-venue premium quadrants (call/put × buy/sell) + passive. `weight=delta` returns customer BS delta-notional (Deribit-quality prints). Client can running-sum `net` for a cumulative line.",
+        "description": "Server-side rollup of the options tape into time buckets. `weight=flow` (default) returns multi-venue premium quadrants (call/put × buy/sell) + passive. `weight=delta` returns customer BS delta-notional (Deribit-quality prints). Client can running-sum `net` for a cumulative line.\n\n**Classes (flow), by a print's distance from mark:** aggressor 1% or more (the buy/sell quadrants; `unsided` when the venue gave no side), `passive` under 0.5%, `between` from 0.5% to 1%, `unmarked` with no mark. They add up to the bucket's `premium`; thresholds in `meta.extra.aggregation.thresholds`.",
         "operationId": "get_tape_imbalance_tape_imbalance_get",
         "parameters": [
           {
@@ -11694,6 +12864,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -11889,6 +13077,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12068,6 +13274,24 @@
                   "error": {
                     "code": "RATE_LIMIT_EXCEEDED",
                     "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
                   },
                   "meta": {
                     "version": "2.0",
@@ -12297,6 +13521,914 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    },
+    "/alerts": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Your alerts",
+        "operationId": "list_alerts_alerts_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Invalid API key"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No data available for the requested resource",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "No data for BTCUSDT"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error on query parameters",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request parameters",
+                    "details": {
+                      "errors": []
+                    }
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "RATE_LIMIT_EXCEEDED",
+                    "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Make one alert",
+        "operationId": "create_alert_alerts_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Invalid API key"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No data available for the requested resource",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "No data for BTCUSDT"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error on query parameters",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request parameters",
+                    "details": {
+                      "errors": []
+                    }
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "RATE_LIMIT_EXCEEDED",
+                    "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    },
+    "/alerts/kinds": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "The condition types an alert can take",
+        "operationId": "alert_kinds_alerts_kinds_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Invalid API key"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No data available for the requested resource",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "No data for BTCUSDT"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error on query parameters",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request parameters",
+                    "details": {
+                      "errors": []
+                    }
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "RATE_LIMIT_EXCEEDED",
+                    "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    },
+    "/alerts/fires": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "What your alerts fired",
+        "operationId": "alert_fires_alerts_fires_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Invalid API key"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No data available for the requested resource",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "No data for BTCUSDT"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error on query parameters",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request parameters",
+                    "details": {
+                      "errors": []
+                    }
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "RATE_LIMIT_EXCEEDED",
+                    "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    },
+    "/alerts/{alert_id}": {
+      "patch": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Pause or arm an alert",
+        "operationId": "set_alert_status_alerts__alert_id__patch",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Invalid API key"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No data available for the requested resource",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "No data for BTCUSDT"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error on query parameters",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request parameters",
+                    "details": {
+                      "errors": []
+                    }
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "RATE_LIMIT_EXCEEDED",
+                    "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Delete an alert",
+        "operationId": "delete_alert_alerts__alert_id__delete",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Invalid API key"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No data available for the requested resource",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "No data for BTCUSDT"
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error on query parameters",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request parameters",
+                    "details": {
+                      "errors": []
+                    }
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "RATE_LIMIT_EXCEEDED",
+                    "message": "Rate limit exceeded. Try again later."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data store did not answer: retry after `Retry-After` seconds (not \"no data\": that is 404)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "UPSTREAM_ERROR",
+                    "message": "The data store did not answer; try again in a few seconds."
+                  },
+                  "meta": {
+                    "version": "2.0",
+                    "timestamp": "2026-04-29T12:00:00Z"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12309,6 +14441,77 @@
   },
   "components": {
     "schemas": {
+      "AlertIn": {
+        "properties": {
+          "coin": {
+            "type": "string",
+            "enum": [
+              "BTC",
+              "ETH",
+              "SOL",
+              "HYPE"
+            ],
+            "title": "Coin"
+          },
+          "condition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Condition"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "cooldown_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 604800.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooldown Sec"
+          },
+          "channels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "in_app",
+                    "web_push",
+                    "email",
+                    "telegram"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channels"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "coin",
+          "condition"
+        ],
+        "title": "AlertIn"
+      },
       "Candle": {
         "properties": {
           "datetime": {
@@ -15695,6 +17898,24 @@
         "type": "object",
         "title": "ProbabilityExpiryPayload",
         "description": "Per-expiry PDF/CDF data. Many fields are optional because the cache\nshape evolves with worker versions; SDKs treat absent fields as null."
+      },
+      "StatusIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "paused",
+              "armed"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StatusIn"
       },
       "TraceData": {
         "properties": {

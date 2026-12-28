@@ -1,0 +1,11 @@
+---
+title: "Delete an alert"
+openapi: "DELETE /alerts/{alert_id}"
+description: "Delete one of your alerts."
+---
+
+import EnterpriseCta from "/snippets/enterprise-cta.mdx";
+
+Deletes the alert. Needs the key's **Can manage my alerts**, and costs 5 of the key's per-minute calls (see [Make one alert](/api/v2/alerts/create)). An alert id that is not yours answers 404.
+
+<EnterpriseCta />

@@ -46,7 +46,7 @@ error envelope with a machine-readable `code` field, a human-readable
 | `NOT_FOUND` | 404 | Symbol, expiry, or other resource not present in cache or DB. |
 | `VALIDATION_ERROR` | 400 / 422 | Bad query parameter - out of range, wrong type, or unknown enum value. |
 | `RATE_LIMIT_EXCEEDED` | 429 | Per-minute burst **or** monthly quota exceeded. Retry after `Retry-After` / wait for the window. |
-| `UPSTREAM_ERROR` | 502 / 503 / 504 | Cache or database temporarily unreachable. Retry with backoff. |
+| `UPSTREAM_ERROR` | 502 / 503 / 504 | Cache or database temporarily unreachable. Retry with backoff. A 503 carries `Retry-After`. Since 2.14.19 a data-store outage answers 503, never 404: a 404 still means the data is not there. |
 | `INTERNAL_ERROR` | 500 | Unexpected server-side failure. Include `meta.request_id` when reporting. |
 
 The full list is also available programmatically at
@@ -215,9 +215,10 @@ Even on errors, the response carries:
 - `X-RateLimit-Limit` - your tier's per-minute cap
 - `X-RateLimit-Remaining` - calls left in the current window
 - `X-RateLimit-Reset` - Unix timestamp when the window resets
-- `Retry-After` - seconds until safe to retry (**on 429 only**). Seconds
-  left in the minute window for a burst 429; seconds until the month rolls
-  over for a quota 429 - see the guidance above before sleeping on it
+- `Retry-After` - seconds until safe to retry (**on 429, and on a 503 when
+  the data store does not answer**). Seconds left in the minute window for a
+  burst 429; seconds until the month rolls over for a quota 429 - see the
+  guidance above before sleeping on it
 - `X-Request-ID` - the same UUID as `meta.request_id`
 - `X-RateLimit-Fallback` - `true` only during degraded mode, otherwise
   absent (see [Rate limits](/concepts/rate-limits))

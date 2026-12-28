@@ -1,0 +1,13 @@
+---
+title: "Your alerts"
+openapi: "GET /alerts"
+description: "Your crypto alerts, with their condition, status, cooldown and channels."
+---
+
+import EnterpriseCta from "/snippets/enterprise-cta.mdx";
+
+Every crypto alert on your account: its `id`, `name`, `coin`, the condition it watches, `status` (`armed` or `paused`), its cooldown, the channels it sends to, and when it was made and last fired. These are the same alerts as the terminal's **Settings, Alerts** and WATCHES.
+
+Reading your alerts needs nothing more than your API key. Making, pausing or deleting one needs the key's own **Can manage my alerts** switch: see [Make one alert](/api/v2/alerts/create).
+
+<EnterpriseCta />

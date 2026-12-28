@@ -28,6 +28,7 @@ The handshake validates the key, subscription status and tier eligibility. Failu
 | `gex.levels.{SYMBOL}` | FLOW-signed GEX levels (all-expiry + 0DTE HVL, walls, spot) | When levels update (~30 s) |
 | `chain.{SYMBOL}.{EXPIRY}` | The consolidated options chain for one expiry: snapshot, then the contracts that changed | Per chain refresh (~30 s) |
 | `chain.{SYMBOL}.all` | The same for every listed expiry | Per chain refresh (~30 s) |
+| `liquidations.{COIN}` | Every liquidation on the coin's perps as it happens (Binance, Bybit, OKX) | Per liquidation |
 | `status.heartbeat` | Server liveness + per-client queue stats | Every 15 s |
 
 `{coin}` is typically `BTC` or `ETH` (SOL/HYPE appear when tape exists).
@@ -136,6 +137,28 @@ Each command receives a corresponding ack frame.
 
 `amount` and `premium_usd` are comparable across venues. For Delta ingest
 details see [Venue coverage → Delta units](/concepts/venues#delta-exchange-units).
+
+## Liquidations
+
+`liquidations.BTC`, `liquidations.ETH`, `liquidations.SOL` and
+`liquidations.HYPE` carry every liquidation on that coin's perps as it
+happens: Binance and Bybit by socket, OKX polled (`via: "poll"`, its own
+venue time kept). Hyperliquid publishes none.
+
+```json
+{ "event": "liquidation", "channel": "liquidations.BTC",
+  "data": { "ts": 1767000000000, "coin": "BTC", "venue": "binance",
+            "instrument": "BTCUSDT", "side": "long", "price": 87250.5,
+            "qty": 0.42, "usd": 36645.2, "via": "socket",
+            "received_at": 1767000000180 } }
+```
+
+- `ts` is the venue's time and `received_at` when BackQuant received it, both in milliseconds.
+- `side` is `long` or `short`: the position that was liquidated.
+- A new subscriber first gets the last 60 seconds, each frame with
+  `"replay": true`, then live frames.
+- A minute of events sums to that minute's liquidation bucket in the REST
+  liquidation data.
 
 ## Connection lifecycle
 

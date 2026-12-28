@@ -232,6 +232,17 @@
                   "api/v2/filings/insider",
                   "api/v2/filings/holders"
                 ]
+              },
+              {
+                "group": "Alerts",
+                "pages": [
+                  "api/v2/alerts/list",
+                  "api/v2/alerts/create",
+                  "api/v2/alerts/status",
+                  "api/v2/alerts/delete",
+                  "api/v2/alerts/fires",
+                  "api/v2/alerts/kinds"
+                ]
               }
             ]
           }

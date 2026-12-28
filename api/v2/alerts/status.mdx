@@ -1,0 +1,13 @@
+---
+title: "Pause or arm an alert"
+openapi: "PATCH /alerts/{alert_id}"
+description: "Pause an alert or arm it again."
+---
+
+import EnterpriseCta from "/snippets/enterprise-cta.mdx";
+
+Send `{"status": "paused"}` or `{"status": "armed"}`. Nothing else about an alert changes over the API: edit it in the terminal.
+
+Needs the key's **Can manage my alerts**, and costs 5 of the key's per-minute calls (see [Make one alert](/api/v2/alerts/create)). An alert id that is not yours answers 404.
+
+<EnterpriseCta />

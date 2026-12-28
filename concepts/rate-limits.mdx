@@ -49,6 +49,15 @@ Plan mapping notes (2.5.0):
 
 [Get or upgrade access at backquant.com/api-access](https://backquant.com/api-access).
 
+## Alert writes
+
+Making, pausing or deleting an alert over [`/v2/alerts`](/api/v2/alerts/create)
+costs **5** of the key's per-minute calls, and an account makes at most
+**30** alert writes a minute (a 429 with `Retry-After: 60` past that).
+Reading your alerts costs one call, as any request does. Writes need the
+key's own **Can manage my alerts** switch, off until you turn it on in API
+settings.
+
 ## Response headers
 
 Every authenticated REST response includes:
@@ -58,7 +67,7 @@ Every authenticated REST response includes:
 | `X-RateLimit-Limit` | Per-minute burst cap |
 | `X-RateLimit-Remaining` | Calls left in the current minute window |
 | `X-RateLimit-Reset` | Unix timestamp when the minute window resets |
-| `Retry-After` | Seconds until safe to retry (**on 429 only**) |
+| `Retry-After` | Seconds until safe to retry (**on 429, and on a 503 when the data store does not answer**) |
 | `X-Quota-Limit` | Monthly request cap |
 | `X-Quota-Used` | Requests counted this UTC month |
 | `X-Quota-Remaining` | Monthly remaining |
